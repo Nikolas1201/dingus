@@ -224,7 +224,9 @@ local PARENT = pickParent()
 
 local _tormentUnload, _tormentGui
 for _, old in ipairs(PARENT:GetChildren()) do
-	if old.Name == "DingusAll" or old.Name == "DingusV3" then old:Destroy() end
+	if old.Name == "DingusAll" or old.Name == "DingusV3" or old.Name == "DV_Window" then
+		old:Destroy()
+	end
 end
 -- kill leftovers from older builds so they don't stack
 for _, old in ipairs(PARENT:GetChildren()) do
