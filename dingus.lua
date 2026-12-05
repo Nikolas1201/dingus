@@ -236,11 +236,13 @@ BOX.Parent = PARENT
 
 local _tormentUnload, _tormentGui
 for _, old in ipairs(PARENT:GetChildren()) do
-	if old.Name == "DingusV3" then old:Destroy() end
+	if old.Name == "DingusAll" or old.Name == "DingusV3" then old:Destroy() end
 end
--- kill leftovers from v1/v2 so they don't stack
+-- kill leftovers from older builds so they don't stack
 for _, old in ipairs(PARENT:GetChildren()) do
-	if old.Name == "DingusV2" or old.Name == "DingusKill" then old:Destroy() end
+	if old.Name == "DingusV2" or old.Name == "DingusKill" or old.Name == "DingusTorment" then
+		old:Destroy()
+	end
 end
 
 -- ================= ESP =================
