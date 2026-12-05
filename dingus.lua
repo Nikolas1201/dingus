@@ -222,18 +222,6 @@ end
 
 local PARENT = pickParent()
 
--- ================= shared window =================
--- one window, two panes: dingus on the left, torment on the right.
--- RightShift hides the whole window, Delete unloads everything.
-local BOX = Instance.new("Frame")
-BOX.Name = "DV_Window"
-BOX.Size = UDim2.fromOffset(600, 524)
-BOX.Position = UDim2.new(0, 20, 0, 60)
-BOX.BackgroundTransparency = 1
-BOX.Active = true
-BOX.Draggable = true
-BOX.Parent = PARENT
-
 local _tormentUnload, _tormentGui
 for _, old in ipairs(PARENT:GetChildren()) do
 	if old.Name == "DingusAll" or old.Name == "DingusV3" then old:Destroy() end
@@ -402,6 +390,18 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 999
 gui.Parent = PARENT
+
+-- ================= shared window =================
+-- one window, two panes: dingus on the left, torment on the right.
+-- RightShift hides the whole window, Delete unloads everything.
+local BOX = Instance.new("Frame")
+BOX.Name = "DV_Window"
+BOX.Size = UDim2.fromOffset(600, 524)
+BOX.Position = UDim2.new(0, 20, 0, 60)
+BOX.BackgroundTransparency = 1
+BOX.Active = true
+BOX.Draggable = true
+BOX.Parent = gui
 
 local main = Instance.new("Frame")
 main.Size = UDim2.fromOffset(272, 402)
