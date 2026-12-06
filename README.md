@@ -36,6 +36,18 @@ No key. No loader chain. One file.
 | Speed | adds studs/s on top of stock speed (drag it up, then run) |
 | Range | max aimbot/ESP distance |
 
+### Players list
+
+Click a name, then:
+
+| button | does |
+|---|---|
+| Kill | hunts that one person until he drops |
+| Teleport | puts you 3 studs behind him |
+| KILL EVERYONE | sweeps every hider in the server until none are left |
+
+Kill buttons need a gun. In this game hiders have no damage path at all — you must be the **Hunter** for any of the kill actions to do anything. Teleport works in any role.
+
 ## Right pane (torment)
 
 1. Pick a victim from the list (it shows their live role).

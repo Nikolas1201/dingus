@@ -124,6 +124,9 @@ local S = {
 	range = 500,
 	visible = true,
 	onlyHunters = false,
+	focus = nil,
+	killAllUntil = 0,
+	pick = nil,
 }
 
 -- exposed so tweaks survive: getgenv().DingusS.boost = 40
@@ -398,7 +401,7 @@ gui.Parent = PARENT
 -- RightShift hides the whole window, Delete unloads everything.
 local BOX = Instance.new("Frame")
 BOX.Name = "DV_Window"
-BOX.Size = UDim2.fromOffset(600, 524)
+BOX.Size = UDim2.fromOffset(600, 568)
 BOX.Position = UDim2.new(0, 20, 0, 60)
 BOX.BackgroundTransparency = 1
 BOX.Active = true
@@ -406,7 +409,7 @@ BOX.Draggable = true
 BOX.Parent = gui
 
 local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(272, 402)
+main.Size = UDim2.fromOffset(272, 560)
 main.Position = UDim2.new(0, 0, 0, 0)
 main.BackgroundColor3 = Color3.fromRGB(15, 16, 20)
 main.BorderSizePixel = 0
@@ -440,7 +443,7 @@ roleLbl.Text = "role: ?"
 roleLbl.Parent = main
 
 local list = Instance.new("Frame")
-list.Size = UDim2.new(1, -28, 1, -96)
+list.Size = UDim2.new(1, -28, 0, 244)
 list.Position = UDim2.new(0, 14, 0, 54)
 list.BackgroundTransparency = 1
 list.Parent = main
@@ -450,7 +453,7 @@ lay.Parent = list
 
 local status = Instance.new("TextLabel")
 status.Size = UDim2.new(1, -20, 0, 34)
-status.Position = UDim2.new(0, 14, 1, -38)
+status.Position = UDim2.new(0, 14, 0, 524)
 status.BackgroundTransparency = 1
 status.Font = Enum.Font.Gotham
 status.TextSize = 10
@@ -555,8 +558,185 @@ toggle("Noclip", "noclip")
 slider("Range", "range", 50, 1500, 50)
 slider("Speed  (+studs/s)", "boost", 0, 150, 5)
 
+-- ================= players =================
+-- click a name, then act on that one person
+local pick = nil
+local rowButtons = {}
+
+local tgtHead = Instance.new("TextLabel")
+tgtHead.Size = UDim2.new(1, -20, 0, 14)
+tgtHead.Position = UDim2.new(0, 14, 0, 306)
+tgtHead.BackgroundTransparency = 1
+tgtHead.Font = Enum.Font.GothamBold
+tgtHead.TextSize = 10
+tgtHead.TextXAlignment = Enum.TextXAlignment.Left
+tgtHead.TextColor3 = Color3.fromRGB(150, 150, 162)
+tgtHead.Text = "PLAYERS  -  click a name, then act on him"
+tgtHead.Parent = main
+
+local tscroll = Instance.new("ScrollingFrame")
+tscroll.Size = UDim2.new(1, -28, 0, 74)
+tscroll.Position = UDim2.new(0, 14, 0, 322)
+tscroll.BackgroundColor3 = Color3.fromRGB(20, 21, 26)
+tscroll.BorderSizePixel = 0
+tscroll.ScrollBarThickness = 3
+tscroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+tscroll.Parent = main
+local tsc = Instance.new("UICorner")
+tsc.CornerRadius = UDim.new(0, 6)
+tsc.Parent = tscroll
+local tsl = Instance.new("UIListLayout")
+tsl.Padding = UDim.new(0, 3)
+tsl.Parent = tscroll
+local tsp = Instance.new("UIPadding")
+tsp.PaddingTop = UDim.new(0, 3)
+tsp.PaddingLeft = UDim.new(0, 3)
+tsp.PaddingRight = UDim.new(0, 3)
+tsp.Parent = tscroll
+
+local function repaintRows()
+	for p, b in pairs(rowButtons) do
+		if b and b.Parent then
+			local role = p.Character and normRole(p.Character) or "?"
+			b.Text = "  " .. p.Name .. "  [" .. role .. "]"
+			if p == pick then
+				b.BackgroundColor3 = Color3.fromRGB(58, 72, 108)
+				b.TextColor3 = Color3.fromRGB(240, 244, 255)
+			else
+				b.BackgroundColor3 = Color3.fromRGB(29, 30, 37)
+				b.TextColor3 = Color3.fromRGB(205, 205, 215)
+			end
+		end
+	end
+end
+
+local function buildRows()
+	for _, b in pairs(rowButtons) do
+		if b and b.Parent then b:Destroy() end
+	end
+	rowButtons = {}
+	local people = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP then table.insert(people, p) end
+	end
+	table.sort(people, function(a, b) return a.Name:lower() < b.Name:lower() end)
+	if pick and not pick.Parent then
+		pick = nil
+		S.pick = nil
+	end
+	for _, p in ipairs(people) do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(1, -24, 0, 22)
+		b.BackgroundColor3 = Color3.fromRGB(29, 30, 37)
+		b.BorderSizePixel = 0
+		b.AutoButtonColor = false
+		b.Font = Enum.Font.Gotham
+		b.TextSize = 11
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.Text = "  " .. p.Name
+		b.TextColor3 = Color3.fromRGB(205, 205, 215)
+		b.Parent = tscroll
+		local bc = Instance.new("UICorner")
+		bc.CornerRadius = UDim.new(0, 4)
+		bc.Parent = b
+		rowButtons[p] = b
+		b.MouseButton1Click:Connect(function()
+			pick = p
+			S.pick = p
+			repaintRows()
+			status.Text = "selected: " .. p.Name
+			status.TextColor3 = Color3.fromRGB(150, 170, 220)
+		end)
+	end
+	tscroll.CanvasSize = UDim2.new(0, 0, 0, #people * 25 + 6)
+	repaintRows()
+end
+
+local function teleportTo(p)
+	local c = p and p.Character
+	local part = partOf(c)
+	if not part then return false, "no character" end
+	local me = LP.Character
+	local crp = me and me:FindFirstChild("ControllerRootPart")
+	if not crp then return false, "you have no character" end
+	local back = part.CFrame.LookVector * -3
+	local dest = part.Position + Vector3.new(back.X, 0, back.Z) + Vector3.new(0, 1.5, 0)
+	crp.CFrame = CFrame.new(dest) * (crp.CFrame - crp.CFrame.Position)
+	return true
+end
+
+local function hasGun()
+	return myRole() == "Hunter" or hasRevolver(LP.Character)
+end
+
+local function mkAct(text, x, w, bg, size)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0, w, 0, size or 30)
+	b.Position = UDim2.new(0, x, 0, 404)
+	b.BackgroundColor3 = bg
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 11
+	b.Text = text
+	b.TextColor3 = Color3.fromRGB(240, 236, 240)
+	b.Parent = main
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 6)
+	c.Parent = b
+	return b
+end
+
+local killBtn = mkAct("Kill", 14, 116, Color3.fromRGB(132, 38, 44))
+local tpBtn = mkAct("Teleport", 142, 116, Color3.fromRGB(44, 70, 110))
+local killAllBtn = mkAct("KILL EVERYONE", 14, 244, Color3.fromRGB(92, 26, 34), 32)
+killAllBtn.Position = UDim2.new(0, 14, 0, 440)
+
+killBtn.MouseButton1Click:Connect(function()
+	if not pick then
+		status.Text = "click a name first"
+		status.TextColor3 = Color3.fromRGB(230, 180, 120)
+		return
+	end
+	if not hasGun() then
+		status.Text = "no gun - hiders cannot kill in this game"
+		status.TextColor3 = Color3.fromRGB(230, 180, 120)
+		return
+	end
+	S.focus = pick
+	status.Text = "hunting " .. pick.Name
+	status.TextColor3 = Color3.fromRGB(255, 130, 130)
+end)
+
+tpBtn.MouseButton1Click:Connect(function()
+	if not pick then
+		status.Text = "click a name first"
+		status.TextColor3 = Color3.fromRGB(230, 180, 120)
+		return
+	end
+	local okTp, why = teleportTo(pick)
+	status.Text = okTp and ("teleported to " .. pick.Name) or ("cannot teleport: " .. tostring(why))
+	status.TextColor3 = okTp and Color3.fromRGB(120, 220, 150) or Color3.fromRGB(230, 180, 120)
+end)
+
+killAllBtn.MouseButton1Click:Connect(function()
+	if not hasGun() then
+		status.Text = "no gun - hiders cannot kill in this game"
+		status.TextColor3 = Color3.fromRGB(230, 180, 120)
+		return
+	end
+	S.killAllUntil = os.clock() + 60
+	status.Text = "kill everyone: started"
+	status.TextColor3 = Color3.fromRGB(255, 120, 120)
+end)
+
+Players.PlayerAdded:Connect(function() task.defer(buildRows) end)
+Players.PlayerRemoving:Connect(function() task.defer(buildRows) end)
+buildRows()
+
 -- ================= loop =================
 local lastShot = 0
+local lastRows = 0
 
 task.spawn(function()
 	while gui.Parent do
@@ -610,16 +790,31 @@ task.spawn(function()
 			-- walk speed is handled by the LinearVelocity above, not the humanoid
 		end
 
-		if S.autokill then
-			local canShoot = (role == "Hunter") or hasRevolver(LP.Character)
+		if os.clock() - lastRows > 0.5 then
+			lastRows = os.clock()
+			pcall(repaintRows)
+		end
+
+		local canShoot = hasGun()
+		local focus = S.focus
+		if focus and (not focus.Parent or not focus.Character) then
+			S.focus = nil
+			focus = nil
+		end
+		local allMode = S.killAllUntil > 0 and os.clock() < S.killAllUntil
+		if S.killAllUntil > 0 and not allMode then S.killAllUntil = 0 end
+
+		if focus or allMode or S.autokill then
 			if not canShoot then
-				status.Text = "auto kill armed - waiting for a gun (you are " .. role .. ")"
+				status.Text = string.format("armed - waiting for a gun (you are %s)", role)
 				status.TextColor3 = Color3.fromRGB(140, 140, 152)
-			elseif os.clock() - lastShot > 0.25 then
+			elseif os.clock() - lastShot > (allMode and 0.12 or 0.25) then
 				local best, bestD
 				for _, t in ipairs(list_) do
-					local ok, d = visible(t)
-					if ok and (not bestD or d < bestD) then best, bestD = t, d end
+					if not focus or t.player == focus then
+						local okv, d = visible(t)
+						if okv and (not bestD or d < bestD) then best, bestD = t, d end
+					end
 				end
 				if best then
 					local fired, d, note = shoot(best)
@@ -628,12 +823,32 @@ task.spawn(function()
 						status.Text = string.format("%s: %s (%s) %dm", note, best.player.Name, best.role, math.floor(d or 0))
 						if note:find("hit") then
 							status.TextColor3 = Color3.fromRGB(120, 220, 150)
+							if focus and best.player == focus and best.hum and best.hum.Health <= 0 then
+								S.focus = nil
+							end
 						else
 							status.TextColor3 = Color3.fromRGB(230, 180, 120)
 						end
 					end
 				else
-					status.Text = "no target with clear line of sight"
+					if focus then
+						status.Text = "hunting " .. focus.Name .. ": no clear shot yet"
+					else
+						status.Text = "no target with clear line of sight"
+					end
+					status.TextColor3 = Color3.fromRGB(160, 160, 172)
+				end
+
+				if allMode then
+					local alive = 0
+					for _, t in ipairs(list_) do
+						if t.hum and t.hum.Health > 0 then alive = alive + 1 end
+					end
+					if alive == 0 then
+						S.killAllUntil = 0
+						status.Text = "kill everyone: nobody left alive"
+						status.TextColor3 = Color3.fromRGB(120, 220, 150)
+					end
 				end
 			end
 		else
